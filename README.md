@@ -6,6 +6,7 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 
 - [Architecture](docs/BOTS_ARCHITECTURE_PLAN.md)
 - [Implementation & test plan](docs/BOTS_IMPLEMENTATION_PLAN.md)
+- [Testing guide](docs/TESTS.md)
 
 ## Prerequisites
 
@@ -54,6 +55,8 @@ cd web && npm install && npm run dev
 ```
 
 ## Tests
+
+See [docs/TESTS.md](docs/TESTS.md) for what each test does and how they fit together.
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
