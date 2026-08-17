@@ -1,0 +1,38 @@
+**/.DS_Store
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+*.user
+*.suo
+*.swp
+
+# .NET
+project.lock.json
+artifacts/
+
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+web/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+
+# Docker / local data
+docker/data/
+
+# Test / coverage
+TestResults/
+coverage/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
