@@ -36,3 +36,5 @@ coverage/
 # IDE
 .vscode/*
 !.vscode/extensions.json
+
+docs/BOTS*
