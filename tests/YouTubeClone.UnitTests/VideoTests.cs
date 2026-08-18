@@ -1,3 +1,4 @@
+using FluentAssertions;
 using YouTubeClone.Domain.Entities;
 using YouTubeClone.Domain.Enums;
 

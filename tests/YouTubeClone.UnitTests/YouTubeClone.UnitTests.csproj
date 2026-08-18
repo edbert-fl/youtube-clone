@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\YouTubeClone.Domain\YouTubeClone.Domain.csproj" />
     <ProjectReference Include="..\..\src\YouTubeClone.Application\YouTubeClone.Application.csproj" />
+    <ProjectReference Include="..\..\src\YouTubeClone.Infrastructure\YouTubeClone.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
