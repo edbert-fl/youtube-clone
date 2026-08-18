@@ -1,0 +1,143 @@
+"use client";
+
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { completeVideo, createVideo, deleteVideo, getToken } from "@/lib/api";
+import { SiteNav } from "@/components/SiteNav";
+import styles from "../page.module.css";
+
+export default function UploadPage() {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sessionRef = useRef({ videoId: null as string | null, putDone: false, completed: false });
+  const xhrRef = useRef<XMLHttpRequest | null>(null);
+
+  useEffect(() => {
+    const abandonOrFinish = () => {
+      const { videoId, putDone, completed } = sessionRef.current;
+      xhrRef.current?.abort();
+      if (!videoId || completed) {
+        return;
+      }
+
+      if (putDone) {
+        void completeVideo(videoId, true);
+        return;
+      }
+
+      void deleteVideo(videoId, true);
+    };
+
+    window.addEventListener("pagehide", abandonOrFinish);
+    return () => window.removeEventListener("pagehide", abandonOrFinish);
+  }, []);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!file) {
+      setError("Choose a video file first.");
+      return;
+    }
+
+    if (!getToken()) {
+      setError("Sign in first.");
+      return;
+    }
+
+    setError(null);
+    setStatus("Creating upload session…");
+    setProgress(0);
+    sessionRef.current = { videoId: null, putDone: false, completed: false };
+
+    try {
+      const session = await createVideo({
+        title,
+        description: description || undefined,
+        visibility: "Private",
+        contentType: file.type || "video/mp4",
+        fileName: file.name,
+      });
+      sessionRef.current.videoId = session.videoId;
+
+      setStatus("Uploading to object storage…");
+
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhrRef.current = xhr;
+        xhr.open("PUT", session.uploadUrl);
+        Object.entries(session.uploadHeaders).forEach(([key, value]) => {
+          xhr.setRequestHeader(key, value);
+        });
+
+        xhr.upload.onprogress = (progressEvent) => {
+          if (progressEvent.lengthComputable) {
+            setProgress(Math.round((progressEvent.loaded / progressEvent.total) * 100));
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`Upload failed (${xhr.status})`));
+          }
+        };
+
+        xhr.onerror = () => reject(new Error("Upload failed"));
+        xhr.onabort = () => reject(new Error("Upload cancelled"));
+        xhr.send(file);
+      });
+
+      sessionRef.current.putDone = true;
+      xhrRef.current = null;
+      setStatus("Completing upload…");
+      await completeVideo(session.videoId);
+      sessionRef.current.completed = true;
+      setStatus(`Done — video ${session.videoId} is uploaded.`);
+      setProgress(100);
+    } catch (err) {
+      xhrRef.current = null;
+      const { videoId, putDone, completed } = sessionRef.current;
+      if (videoId && !putDone && !completed) {
+        void deleteVideo(videoId);
+        sessionRef.current.videoId = null;
+      }
+      setError(err instanceof Error ? err.message : "Upload failed");
+      setStatus(null);
+    }
+  }
+
+  return (
+    <main className={styles.main}>
+      <SiteNav />
+      <h1 className={styles.title}>Upload</h1>
+      <p className={styles.copy}>Bytes go directly to MinIO/S3 via a pre-signed URL — not through the API.</p>
+      <form onSubmit={onSubmit} className={styles.form}>
+        <label>
+          Title
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+        </label>
+        <label>
+          Description
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+        </label>
+        <label>
+          Video file
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            required
+          />
+        </label>
+        <button type="submit">Upload</button>
+      </form>
+      {progress > 0 && <p className={styles.meta}>Upload progress: {progress}%</p>}
+      {status && <p className={styles.meta}>{status}</p>}
+      {error && <p className={styles.error}>{error}</p>}
+    </main>
+  );
+}
