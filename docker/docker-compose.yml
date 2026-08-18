@@ -21,6 +21,7 @@ services:
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:3000
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -36,6 +37,7 @@ services:
       sleep 3;
       mc alias set local http://minio:9000 minioadmin minioadmin &&
       mc mb --ignore-existing local/ytc-media-local &&
+      mc anonymous set none local/ytc-media-local;
       exit 0
       "
 
@@ -44,6 +46,8 @@ services:
     ports:
       - "9324:9324"
       - "9325:9325"
+    volumes:
+      - ./elasticmq.conf:/opt/elasticmq.conf
 
   api:
     build:
@@ -53,11 +57,23 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ApplyMigrationsOnStartup: "true"
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=youtube_clone;Username=postgres;Password=postgres
+      Cors__WebOrigin: http://localhost:3000
+      Storage__ServiceUrl: http://minio:9000
+      Storage__PublicUrl: http://localhost:9000
+      Storage__BucketName: ytc-media-local
+      Storage__AccessKey: minioadmin
+      Storage__SecretKey: minioadmin
+      Queue__ServiceUrl: http://elasticmq:9324
+      Queue__TranscodeQueueUrl: http://elasticmq:9324/queue/transcode-jobs
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_started
+      elasticmq:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
       interval: 5s
