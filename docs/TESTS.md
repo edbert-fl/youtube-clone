@@ -1,6 +1,6 @@
 # Testing Guide
 
-> How tests are organized in this repo, what exists today (Phase 0), and how to run them.
+> How tests are organized in this repo, what exists today (Phase 0–1), and how to run them.
 
 Related: [Implementation & test plan](./BOTS_IMPLEMENTATION_PLAN.md) (phases, future tests, test case IDs).
 
@@ -46,12 +46,18 @@ Integration tests spin up a **temporary** Postgres container via Testcontainers.
 
 Unit tests check **business rules** without a database, HTTP, or Docker. They should stay fast and deterministic.
 
-### Current tests — `VideoTests.cs`
+### Current tests — `VideoTests.cs` + `VideoStateTests.cs`
 
 | Test | ID (plan) | What it verifies |
 |---|---|---|
 | `Create_WithValidTitle_SetsUploadingStatus` | — | `Video.Create(...)` trims title, sets `Status = Uploading`, copies channel/visibility |
 | `Create_WithEmptyTitle_Throws` (3 cases) | — | `null`, `""`, `"   "` title → `ArgumentException` |
+| `MarkUploaded_WhenAlreadyUploaded_IsIdempotent` | — | Second `MarkUploaded()` is safe |
+| `MarkUploaded_WithoutKey_Throws` | — | Cannot complete without S3 key |
+| `AssignOriginalKey_WhenReady_Throws` | — | Key cannot change after processing |
+| `SoftDelete_HidesIncompleteUpload` | T1.4 | Abandoned upload is marked deleted |
+| `PresignUsesHttp_WhenPublicUrlIsHttp_IsTrue` | T1.1 | Compose MinIO presign uses HTTP |
+| `CreatePresignedPut_ForComposeMinio_UsesHttpLocalhostNotInternalHost` | T1.1 | Browser URL is `http://localhost:9000`, not `minio` / HTTPS |
 
 Example under test:
 
@@ -91,6 +97,23 @@ Integration tests boot the **real ASP.NET Core app** and talk to it over HTTP, b
 |---|---|---|
 | `Health_ReturnsOk` | T0.1 (partial) | API liveness endpoint works |
 | `HealthReady_ReturnsOk_WhenPostgresIsUp` | T0.1 | API + Postgres + migrations work together |
+
+### Phase 1 — `VideoUploadTests.cs`
+
+Uses **TestAuthHandler** (`X-Test-User` header) and in-memory fakes for storage/queue (no MinIO required in tests).
+
+| Test | ID (plan) | What it verifies |
+|---|---|---|
+| `CreatePutComplete_SetsUploadedStatusAndEnqueuesJob` | T1.1 | Create → fake PUT → complete → `Uploaded` + SQS message + appears in My Videos |
+| `Upload_RefreshDuringPut_DeletesIncompleteSession` | T1.4 | Refresh mid-PUT: DELETE session → gone from list, complete 404 |
+| `Upload_RefreshAfterPut_CompletesUpload` | T1.4 | Refresh after bytes landed: complete still marks `Uploaded` |
+| `List_AbandonsIncompleteUploadingVideos` | T1.4 | Opening My Videos soft-deletes leftover `Uploading` rows |
+| `Complete_WithoutObject_Returns400` | T1.2 | Complete before object exists → 400 |
+| `Complete_Twice_IsIdempotent` | T1.2 | Second complete is safe; one queue message |
+| `Create_WithoutAuth_Returns401` | T1.3 | Protected endpoints require auth |
+| `Patch_ByOtherUser_Returns404` | T1.3 | Ownership enforced (other user's video → 404) |
+| `Delete_UploadingVideo_IsIdempotent` | T1.4 | Cancel/delete twice is safe |
+| `Delete_ByOtherUser_Returns404` | T1.3 | Other user cannot delete your video |
 
 ### Why `public partial class Program` in `Api/Program.cs`?
 
@@ -179,3 +202,9 @@ dotnet test --filter "Category!=Slow"
 - [x] Integration tests for `/health` and `/health/ready`
 - [x] CI runs unit tests + web checks
 - [ ] Full Compose smoke (manual): `docker compose up` → hit health URLs
+
+## Phase 1 exit criteria (testing)
+
+- [x] Unit tests for upload state transitions
+- [x] Integration tests: happy path, missing object, idempotent complete, auth, ownership
+- [ ] Manual: dev login → upload via web → appears in My Videos as `Uploaded`

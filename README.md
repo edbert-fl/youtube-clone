@@ -6,6 +6,7 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 
 - [Architecture](docs/BOTS_ARCHITECTURE_PLAN.md)
 - [Implementation & test plan](docs/BOTS_IMPLEMENTATION_PLAN.md)
+- [How it works (Phase 1)](docs/BOTS_HOW_IT_WORKS.md)
 - [Testing guide](docs/TESTS.md)
 
 ## Prerequisites
@@ -14,7 +15,7 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 - Node.js 22+
 - Docker Desktop
 
-## Local stack (Phase 0)
+## Local stack (Phase 0–1)
 
 From the repo root:
 
@@ -27,6 +28,9 @@ When healthy:
 | Service | URL |
 |---|---|
 | Web | http://localhost:3000 |
+| Dev login | http://localhost:3000/login |
+| Upload | http://localhost:3000/upload |
+| My videos | http://localhost:3000/my-videos |
 | API | http://localhost:8080 |
 | API health | http://localhost:8080/health |
 | API ready | http://localhost:8080/health/ready |
