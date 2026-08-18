@@ -11,4 +11,15 @@ public class Channel
 
     public User? User { get; set; }
     public ICollection<Video> Videos { get; set; } = new List<Video>();
+
+    public static Channel CreateForUser(User user)
+    {
+        return new Channel
+        {
+            UserId = user.Id,
+            Name = user.DisplayName,
+            Slug = user.Username,
+            Description = null
+        };
+    }
 }

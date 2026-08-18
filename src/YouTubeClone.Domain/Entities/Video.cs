@@ -39,4 +39,56 @@ public class Video
             Status = VideoStatus.Uploading
         };
     }
+
+    public void AssignOriginalKey(string s3Key)
+    {
+        if (string.IsNullOrWhiteSpace(s3Key))
+        {
+            throw new ArgumentException("S3 key is required.", nameof(s3Key));
+        }
+
+        if (Status is not (VideoStatus.Uploading or VideoStatus.Uploaded))
+        {
+            throw new InvalidOperationException($"Cannot assign upload key when status is {Status}.");
+        }
+
+        OriginalS3Key = s3Key;
+    }
+
+    public void MarkUploaded()
+    {
+        if (Status == VideoStatus.Uploaded)
+        {
+            return;
+        }
+
+        if (Status != VideoStatus.Uploading)
+        {
+            throw new InvalidOperationException($"Cannot mark uploaded when status is {Status}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(OriginalS3Key))
+        {
+            throw new InvalidOperationException("Original S3 key must be set before marking uploaded.");
+        }
+
+        Status = VideoStatus.Uploaded;
+    }
+
+    public void UpdateMetadata(string title, string? description, VideoVisibility visibility)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException("Title is required.", nameof(title));
+        }
+
+        Title = title.Trim();
+        Description = description?.Trim();
+        Visibility = visibility;
+    }
+
+    public void SoftDelete()
+    {
+        IsDeleted = true;
+    }
 }
