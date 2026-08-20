@@ -1,6 +1,6 @@
 # Testing Guide
 
-> How tests are organized in this repo, what exists today (Phase 0–1), and how to run them.
+> How tests are organized in this repo, what exists today (Phase 0–2), and how to run them.
 
 Related: [Implementation & test plan](./BOTS_IMPLEMENTATION_PLAN.md) (phases, future tests, test case IDs).
 
@@ -46,7 +46,7 @@ Integration tests spin up a **temporary** Postgres container via Testcontainers.
 
 Unit tests check **business rules** without a database, HTTP, or Docker. They should stay fast and deterministic.
 
-### Current tests — `VideoTests.cs` + `VideoStateTests.cs`
+### Current tests — `VideoTests.cs` + `VideoStateTests.cs` + `FfmpegArgBuilderTests.cs` + `TranscodeJobHandlerTests.cs`
 
 | Test | ID (plan) | What it verifies |
 |---|---|---|
@@ -56,8 +56,15 @@ Unit tests check **business rules** without a database, HTTP, or Docker. They sh
 | `MarkUploaded_WithoutKey_Throws` | — | Cannot complete without S3 key |
 | `AssignOriginalKey_WhenReady_Throws` | — | Key cannot change after processing |
 | `SoftDelete_HidesIncompleteUpload` | T1.4 | Abandoned upload is marked deleted |
+| `MarkProcessing_FromUploaded_SetsProcessing` | T2.2 | `uploaded` → `processing` |
+| `MarkReady_FromProcessing_SetsDimensions` | T2.2 | `processing` → `ready` with duration/size |
+| `MarkFailed_FromProcessing_SetsReason` | T2.2 | `processing` → `failed` |
+| `CappedEvenHeight_NeverUpscales` | T2.1 | HQ/LQ heights never exceed source |
+| `ObjectKeys_UseVideoPrefix` | T2.1 | `videos/{id}/hq.mp4|lq.mp4|thumb.jpg` |
+| `SuccessfulTranscode_MarksReadyAndWritesOutputs` | T2.2 | Handler uploads renditions and marks `ready` |
+| `LastReceive_MarksFailedAndRethrows` | T2.3 | After max receives, status is `failed` |
 | `PresignUsesHttp_WhenPublicUrlIsHttp_IsTrue` | T1.1 | Compose MinIO presign uses HTTP |
-| `CreatePresignedPut_ForComposeMinio_UsesHttpLocalhostNotInternalHost` | T1.1 | Browser URL is `http://localhost:9000`, not `minio` / HTTPS |
+| `CreatePresignedPut_ForComposeMinio_UsesHttpLocalhostNotInternalHost` | T1.1 | Browser URL is `http://127.0.0.1:9000`, not `minio` / HTTPS / `localhost` cookies |
 
 Example under test:
 
@@ -203,8 +210,9 @@ dotnet test --filter "Category!=Slow"
 - [x] CI runs unit tests + web checks
 - [ ] Full Compose smoke (manual): `docker compose up` → hit health URLs
 
-## Phase 1 exit criteria (testing)
+## Phase 2 exit criteria (testing)
 
-- [x] Unit tests for upload state transitions
-- [x] Integration tests: happy path, missing object, idempotent complete, auth, ownership
-- [ ] Manual: dev login → upload via web → appears in My Videos as `Uploaded`
+- [x] Unit tests for FFmpeg args (no upscale) and status machine
+- [x] Unit tests for transcode handler success / fail-after-retries
+- [ ] Slow worker FFmpeg test against a fixture MP4
+- [ ] Manual: upload → worker → watch LQ/HQ

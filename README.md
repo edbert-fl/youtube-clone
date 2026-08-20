@@ -15,7 +15,7 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 - Node.js 22+
 - Docker Desktop
 
-## Local stack (Phase 0–1)
+## Local stack (Phase 0–2)
 
 From the repo root:
 
@@ -31,11 +31,13 @@ When healthy:
 | Dev login | http://localhost:3000/login |
 | Upload | http://localhost:3000/upload |
 | My videos | http://localhost:3000/my-videos |
+| Watch | http://localhost:3000/watch/{id} |
 | API | http://localhost:8080 |
 | API health | http://localhost:8080/health |
 | API ready | http://localhost:8080/health/ready |
 | Swagger | http://localhost:8080/swagger |
 | MinIO console | http://localhost:9001 (`minioadmin` / `minioadmin`) |
+| MinIO API (browser) | http://127.0.0.1:9000 |
 | ElasticMQ | http://localhost:9324 |
 
 Migrations apply automatically when the API starts (`ApplyMigrationsOnStartup`).
@@ -72,7 +74,7 @@ dotnet test tests/YouTubeClone.IntegrationTests   # needs Docker for Testcontain
 
 ```
 src/YouTubeClone.Api            ASP.NET Core API
-src/YouTubeClone.Worker         Background worker (stub in Phase 0)
+src/YouTubeClone.Worker         Transcode worker (FFmpeg → LQ/HQ/thumb)
 src/YouTubeClone.Domain         Entities / enums
 src/YouTubeClone.Application    Application services
 src/YouTubeClone.Infrastructure EF Core + AWS adapters (later)
