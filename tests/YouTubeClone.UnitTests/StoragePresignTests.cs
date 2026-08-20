@@ -40,9 +40,10 @@ public class StoragePresignTests
             "video/mp4",
             TimeSpan.FromHours(1));
 
-        presigned.Url.Should().StartWith("http://localhost:9000/");
+        presigned.Url.Should().StartWith("http://127.0.0.1:9000/");
         presigned.Url.Should().NotContain("https://");
         presigned.Url.Should().NotContain("minio:9000");
+        presigned.Url.Should().NotContain("localhost:9000");
         presigned.Headers.Should().ContainKey("Content-Type").WhoseValue.Should().Be("video/mp4");
     }
 
@@ -51,7 +52,7 @@ public class StoragePresignTests
         BucketName = "ytc-media-local",
         Region = "us-east-1",
         ServiceUrl = "http://minio:9000",
-        PublicUrl = "http://localhost:9000",
+        PublicUrl = "http://127.0.0.1:9000",
         AccessKey = "minioadmin",
         SecretKey = "minioadmin",
         ForcePathStyle = true

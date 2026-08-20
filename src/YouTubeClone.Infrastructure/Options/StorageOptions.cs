@@ -13,9 +13,10 @@ public sealed class StorageOptions
     public string? ServiceUrl { get; set; }
 
     /// <summary>
-    /// Browser-facing S3/MinIO base URL used when signing upload URLs.
-    /// Inside Compose the API uses <see cref="ServiceUrl"/> (e.g. http://minio:9000)
-    /// but the browser must PUT to localhost (e.g. http://localhost:9000).
+    /// Browser-facing S3/MinIO base URL used when signing upload/playback URLs.
+    /// Inside Compose the API uses <see cref="ServiceUrl"/> (e.g. http://minio:9000).
+    /// The browser must use a different host than the web app (e.g. http://127.0.0.1:9000)
+    /// so localhost cookies are not sent to MinIO and rejected as 400.
     /// </summary>
     public string? PublicUrl { get; set; }
 
