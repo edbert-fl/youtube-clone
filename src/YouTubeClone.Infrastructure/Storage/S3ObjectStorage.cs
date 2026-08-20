@@ -106,6 +106,19 @@ public sealed class S3ObjectStorage : IObjectStorage
         await _s3.PutObjectAsync(request, cancellationToken);
         _logger.LogInformation("Uploaded {ObjectKey}", objectKey);
     }
+
+    public async Task DeleteObjectAsync(string objectKey, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _s3.DeleteObjectAsync(_options.BucketName, objectKey, cancellationToken);
+            _logger.LogInformation("Deleted {ObjectKey}", objectKey);
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            _logger.LogDebug("Object {ObjectKey} was already absent", objectKey);
+        }
+    }
 }
 
 public static class S3ClientFactory

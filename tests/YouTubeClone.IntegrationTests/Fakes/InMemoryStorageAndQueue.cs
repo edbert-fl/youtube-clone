@@ -51,6 +51,14 @@ public sealed class InMemoryObjectStorage : IObjectStorage
 
     public void PutObject(string objectKey, byte[] content) =>
         _objects[objectKey] = content;
+
+    public Task DeleteObjectAsync(string objectKey, CancellationToken cancellationToken = default)
+    {
+        _objects.TryRemove(objectKey, out _);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyDictionary<string, byte[]> Objects => _objects;
 }
 
 public sealed class InMemoryJobQueue : IJobQueue

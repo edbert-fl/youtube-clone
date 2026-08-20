@@ -22,6 +22,8 @@ public interface IObjectStorage
         string sourcePath,
         string contentType,
         CancellationToken cancellationToken = default);
+
+    Task DeleteObjectAsync(string objectKey, CancellationToken cancellationToken = default);
 }
 
 public sealed record PresignedUpload(

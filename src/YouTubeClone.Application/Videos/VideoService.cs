@@ -118,6 +118,7 @@ public sealed class VideoService(
         {
             foreach (var video in abandoned)
             {
+                await DeleteVideoObjectsAsync(video, cancellationToken);
                 video.SoftDelete();
             }
 
@@ -190,8 +191,33 @@ public sealed class VideoService(
             return;
         }
 
+        await DeleteVideoObjectsAsync(video, cancellationToken);
         video.SoftDelete();
         await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task DeleteVideoObjectsAsync(Video video, CancellationToken cancellationToken)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(video.OriginalS3Key))
+        {
+            keys.Add(video.OriginalS3Key);
+        }
+
+        foreach (var rendition in video.Renditions)
+        {
+            keys.Add(rendition.S3Key);
+        }
+
+        if (video.Thumbnail is not null)
+        {
+            keys.Add(video.Thumbnail.S3Key);
+        }
+
+        foreach (var key in keys)
+        {
+            await objectStorage.DeleteObjectAsync(key, cancellationToken);
+        }
     }
 
     private async Task<Guid> GetChannelIdForUserAsync(Guid userId, CancellationToken cancellationToken)
