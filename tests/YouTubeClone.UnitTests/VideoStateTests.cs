@@ -53,4 +53,70 @@ public class VideoStateTests
         video.IsDeleted.Should().BeTrue();
         video.Status.Should().Be(VideoStatus.Uploading);
     }
+
+    [Fact]
+    public void MarkProcessing_FromUploaded_SetsProcessing()
+    {
+        var video = UploadedVideo();
+
+        video.MarkProcessing();
+
+        video.Status.Should().Be(VideoStatus.Processing);
+    }
+
+    [Fact]
+    public void MarkProcessing_FromUploading_Throws()
+    {
+        var video = Video.Create(Guid.NewGuid(), "Title", null, VideoVisibility.Private);
+
+        var act = () => video.MarkProcessing();
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void MarkReady_FromProcessing_SetsDimensions()
+    {
+        var video = UploadedVideo();
+        video.MarkProcessing();
+
+        video.MarkReady(12, 1280, 720);
+
+        video.Status.Should().Be(VideoStatus.Ready);
+        video.DurationSeconds.Should().Be(12);
+        video.Width.Should().Be(1280);
+        video.Height.Should().Be(720);
+    }
+
+    [Fact]
+    public void MarkFailed_FromProcessing_SetsReason()
+    {
+        var video = UploadedVideo();
+        video.MarkProcessing();
+
+        video.MarkFailed("ffprobe failed");
+
+        video.Status.Should().Be(VideoStatus.Failed);
+        video.FailureReason.Should().Be("ffprobe failed");
+    }
+
+    [Fact]
+    public void MarkFailed_WhenReady_Throws()
+    {
+        var video = UploadedVideo();
+        video.MarkProcessing();
+        video.MarkReady(1, 640, 360);
+
+        var act = () => video.MarkFailed("nope");
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    private static Video UploadedVideo()
+    {
+        var video = Video.Create(Guid.NewGuid(), "Title", null, VideoVisibility.Private);
+        video.AssignOriginalKey("uploads/u/v/original.mp4");
+        video.MarkUploaded();
+        return video;
+    }
 }
