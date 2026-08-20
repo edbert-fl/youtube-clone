@@ -91,4 +91,76 @@ public class Video
     {
         IsDeleted = true;
     }
+
+    public void MarkProcessing()
+    {
+        if (Status == VideoStatus.Processing)
+        {
+            return;
+        }
+
+        if (Status != VideoStatus.Uploaded)
+        {
+            throw new InvalidOperationException($"Cannot start processing when status is {Status}.");
+        }
+
+        Status = VideoStatus.Processing;
+        FailureReason = null;
+    }
+
+    public void MarkReady(int durationSeconds, int width, int height)
+    {
+        if (Status == VideoStatus.Ready)
+        {
+            return;
+        }
+
+        if (Status != VideoStatus.Processing)
+        {
+            throw new InvalidOperationException($"Cannot mark ready when status is {Status}.");
+        }
+
+        DurationSeconds = durationSeconds;
+        Width = width;
+        Height = height;
+        FailureReason = null;
+        Status = VideoStatus.Ready;
+        if (Visibility == VideoVisibility.Public)
+        {
+            PublishedAt = DateTimeOffset.UtcNow;
+        }
+    }
+
+    public void MarkFailed(string reason)
+    {
+        if (Status == VideoStatus.Ready)
+        {
+            throw new InvalidOperationException("Cannot fail a ready video.");
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(reason) ? "Transcode failed." : reason.Trim();
+        FailureReason = trimmed.Length > 2000 ? trimmed[..2000] : trimmed;
+        Status = VideoStatus.Failed;
+    }
+
+    public void ReplaceOutputs(
+        IEnumerable<VideoRendition> renditions,
+        VideoThumbnail thumbnail)
+    {
+        Renditions.Clear();
+        foreach (var rendition in renditions)
+        {
+            Renditions.Add(rendition);
+        }
+
+        if (Thumbnail is null)
+        {
+            Thumbnail = thumbnail;
+            return;
+        }
+
+        Thumbnail.S3Key = thumbnail.S3Key;
+        Thumbnail.Width = thumbnail.Width;
+        Thumbnail.Height = thumbnail.Height;
+    }
 }
