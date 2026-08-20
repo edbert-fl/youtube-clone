@@ -28,7 +28,7 @@ When healthy:
 | Service | URL |
 |---|---|
 | Web | http://localhost:3000 |
-| Dev login | http://localhost:3000/login |
+| Sign in | http://localhost:3000/login |
 | Upload | http://localhost:3000/upload |
 | My videos | http://localhost:3000/my-videos |
 | Watch | http://localhost:3000/watch/{id} |

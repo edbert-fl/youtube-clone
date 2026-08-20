@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { VideoSummary, deleteVideo, getMe, getToken, listMyVideos } from "@/lib/api";
-import { SiteNav } from "@/components/SiteNav";
 import { VideoGrid } from "@/components/VideoGrid";
 import styles from "../page.module.css";
 
@@ -73,9 +72,8 @@ export default function MyVideosPage() {
   }
 
   return (
-    <main className={styles.library}>
-      <SiteNav />
-      <h1 className={styles.title}>My videos</h1>
+    <main className={styles.page}>
+      <h1 className={styles.title}>Library</h1>
       {username && <p className={styles.copy}>Signed in as {username}</p>}
       {pending && <p className={styles.meta}>Processing… this list refreshes every few seconds.</p>}
       {error && <p className={styles.error}>{error}</p>}

@@ -1,7 +1,15 @@
 :root {
-  --background: #f7f3ec;
-  --foreground: #171411;
-  color-scheme: light;
+  --yt-bg: #0f0f0f;
+  --yt-elevated: #212121;
+  --yt-hover: #272727;
+  --yt-border: #303030;
+  --yt-text: #f1f1f1;
+  --yt-muted: #aaaaaa;
+  --yt-red: #ff0000;
+  --yt-red-dark: #cc0000;
+  --header-h: 56px;
+  --sidebar-w: 240px;
+  color-scheme: dark;
 }
 
 html,
@@ -12,11 +20,9 @@ body {
 }
 
 body {
-  color: var(--foreground);
-  background:
-    radial-gradient(circle at top left, #fff8e8 0%, transparent 45%),
-    linear-gradient(160deg, #f7f3ec 0%, #ebe4d8 100%);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  color: var(--yt-text);
+  background: var(--yt-bg);
+  font-family: Roboto, Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -25,5 +31,12 @@ body {
 }
 
 a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
   color: inherit;
 }

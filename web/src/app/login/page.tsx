@@ -2,14 +2,16 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { devLogin } from "@/lib/api";
-import { SiteNav } from "@/components/SiteNav";
+import { login, register } from "@/lib/api";
 import styles from "../page.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("demo");
-  const [displayName, setDisplayName] = useState("Demo User");
+  const [mode, setMode] = useState<"signin" | "create">("signin");
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -19,31 +21,106 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await devLogin(username.trim(), displayName.trim());
-      router.push("/my-videos");
+      if (mode === "create") {
+        if (password !== confirmPassword) {
+          throw new Error("Passwords do not match.");
+        }
+        await register(username.trim(), displayName.trim(), password);
+      } else {
+        await login(username.trim(), password);
+      }
+      router.push("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className={styles.main}>
-      <SiteNav />
-      <h1 className={styles.title}>Dev login</h1>
-      <p className={styles.copy}>Local JWT stub — Cognito Hosted UI comes later.</p>
+    <main className={styles.page}>
+      <div className={styles.authTabs} role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "signin"}
+          className={mode === "signin" ? styles.authTabActive : styles.authTab}
+          onClick={() => {
+            setMode("signin");
+            setError(null);
+          }}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "create"}
+          className={mode === "create" ? styles.authTabActive : styles.authTab}
+          onClick={() => {
+            setMode("create");
+            setError(null);
+          }}
+        >
+          Create account
+        </button>
+      </div>
       <form onSubmit={onSubmit} className={styles.form}>
         <label>
           Username
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required />
+          <input
+            value={username}
+            autoComplete="username"
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            minLength={3}
+            maxLength={32}
+          />
         </label>
+        {mode === "create" && (
+          <label>
+            Display name
+            <input
+              value={displayName}
+              autoComplete="name"
+              onChange={(e) => setDisplayName(e.target.value)}
+              required
+              maxLength={128}
+            />
+          </label>
+        )}
         <label>
-          Display name
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+          Password
+          <input
+            type="password"
+            value={password}
+            autoComplete={mode === "create" ? "new-password" : "current-password"}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+          />
         </label>
+        {mode === "create" && (
+          <label>
+            Confirm password
+            <input
+              type="password"
+              value={confirmPassword}
+              autoComplete="new-password"
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              minLength={8}
+            />
+          </label>
+        )}
         <button type="submit" disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
+          {loading
+            ? mode === "signin"
+              ? "Signing in…"
+              : "Creating account…"
+            : mode === "signin"
+              ? "Sign in"
+              : "Create account"}
         </button>
       </form>
       {error && <p className={styles.error}>{error}</p>}

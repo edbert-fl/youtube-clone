@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { VideoDetail, VideoRendition, deleteVideo, getToken, getVideo } from "@/lib/api";
-import { SiteNav } from "@/components/SiteNav";
+import { DeleteButton } from "@/components/DeleteButton";
 import styles from "../../page.module.css";
 
 function qualityLabel(rendition: VideoRendition) {
@@ -82,61 +82,56 @@ export default function WatchPage() {
 
   return (
     <main className={styles.watch}>
-      <SiteNav />
       {error && <p className={styles.error}>{error}</p>}
       {video && (
         <>
-          <h1 className={styles.title}>{video.title}</h1>
-          <p className={styles.meta}>Status: {video.status}</p>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.deleteButton}
-              disabled={deleting}
-              onClick={() => void handleDelete()}
-            >
-              {deleting ? "Deleting…" : "Delete video"}
-            </button>
-          </div>
-          {video.status === "Failed" && video.failureReason && (
-            <p className={styles.error}>{video.failureReason}</p>
-          )}
-          {video.status !== "Ready" && video.status !== "Failed" && (
-            <p className={styles.copy}>Waiting for transcode…</p>
+          {source && video.status === "Ready" && (
+            <div className={styles.player}>
+              <video
+                key={source.url}
+                controls
+                playsInline
+                preload="metadata"
+                src={source.url}
+                poster={video.thumbnailUrl ?? undefined}
+              />
+            </div>
           )}
           {video.thumbnailUrl && video.status !== "Ready" && (
             // Thumbnail URLs are short-lived MinIO presigns; skip next/image optimization.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={video.thumbnailUrl} alt="" style={{ maxWidth: "100%" }} />
+            <img src={video.thumbnailUrl} alt="" className={styles.thumb} />
           )}
-          {source && video.status === "Ready" && (
-            <>
-              <div className={styles.player}>
-                <video
-                  key={source.url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  src={source.url}
-                  poster={video.thumbnailUrl ?? undefined}
-                />
-              </div>
-              <p className={styles.meta}>Playing {qualityLabel(source)}</p>
-              <div className={styles.actions}>
-                {(video.renditions ?? []).map((rendition) => (
-                  <button
-                    key={rendition.quality}
-                    type="button"
-                    className={styles.qualityButton}
-                    aria-pressed={rendition.quality === quality}
-                    onClick={() => setQuality(rendition.quality as "Hq" | "Lq")}
-                  >
-                    {qualityLabel(rendition)}
-                  </button>
-                ))}
-              </div>
-            </>
+          <h1 className={styles.watchTitle}>{video.title}</h1>
+          <p className={styles.meta}>
+            {video.status}
+            {video.status === "Ready" && source ? ` · ${qualityLabel(source)}` : ""}
+          </p>
+          {video.status === "Failed" && video.failureReason && (
+            <p className={styles.error}>{video.failureReason}</p>
           )}
+          {video.status !== "Ready" && video.status !== "Failed" && (
+            <p className={styles.copy}>Processing this video…</p>
+          )}
+          <div className={styles.actions}>
+            {video.status === "Ready" &&
+              (video.renditions ?? []).map((rendition) => (
+                <button
+                  key={rendition.quality}
+                  type="button"
+                  className={styles.qualityButton}
+                  aria-pressed={rendition.quality === quality}
+                  onClick={() => setQuality(rendition.quality as "Hq" | "Lq")}
+                >
+                  {qualityLabel(rendition)}
+                </button>
+              ))}
+            <DeleteButton
+              label={video ? `Delete “${video.title}”` : "Delete video"}
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+            />
+          </div>
         </>
       )}
     </main>

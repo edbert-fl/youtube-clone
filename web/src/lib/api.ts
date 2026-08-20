@@ -59,6 +59,10 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+export function logout() {
+  clearToken();
+}
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers);
@@ -85,15 +89,24 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function devLogin(username: string, displayName: string) {
-  const response = await fetch(`${API_BASE}/api/auth/dev-login`, {
+export async function login(username: string, password: string) {
+  await authenticate("/api/auth/login", { username, password });
+}
+
+export async function register(username: string, displayName: string, password: string) {
+  await authenticate("/api/auth/register", { username, displayName, password });
+}
+
+async function authenticate(path: string, body: Record<string, string>) {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, displayName }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    throw new Error("Dev login failed");
+    const problem = await response.json().catch(() => ({ title: response.statusText }));
+    throw new Error(problem.title ?? "Authentication failed");
   }
 
   const data = (await response.json()) as { accessToken: string };

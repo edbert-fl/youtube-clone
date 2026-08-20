@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { completeVideo, createVideo, deleteVideo, getToken } from "@/lib/api";
-import { SiteNav } from "@/components/SiteNav";
 import styles from "../page.module.css";
 
 export default function UploadPage() {
@@ -115,10 +114,8 @@ export default function UploadPage() {
   }
 
   return (
-    <main className={styles.main}>
-      <SiteNav />
+    <main className={styles.page}>
       <h1 className={styles.title}>Upload</h1>
-      <p className={styles.copy}>Bytes go directly to MinIO/S3 via a pre-signed URL — not through the API.</p>
       <form onSubmit={onSubmit} className={styles.form}>
         <label>
           Title
