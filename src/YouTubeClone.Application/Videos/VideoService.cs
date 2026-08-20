@@ -74,7 +74,7 @@ public sealed class VideoService(
 
         if (video.Status == VideoStatus.Uploaded)
         {
-            return MapDetail(video);
+            return await MapDetailAsync(video, cancellationToken);
         }
 
         if (video.Status != VideoStatus.Uploading)
@@ -100,7 +100,7 @@ public sealed class VideoService(
             new TranscodeJobMessage(video.Id, video.OriginalS3Key, DateTimeOffset.UtcNow),
             cancellationToken);
 
-        return MapDetail(video);
+        return await MapDetailAsync(video, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VideoSummaryDto>> ListMyVideosAsync(
@@ -124,11 +124,18 @@ public sealed class VideoService(
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        return items
+        var visible = items
             .Where(v => !v.IsDeleted)
             .OrderByDescending(v => v.CreatedAt)
-            .Select(MapSummary)
             .ToList();
+
+        var summaries = new List<VideoSummaryDto>(visible.Count);
+        foreach (var video in visible)
+        {
+            summaries.Add(await MapSummaryAsync(video, cancellationToken));
+        }
+
+        return summaries;
     }
 
     public async Task<VideoDetailDto> GetVideoAsync(
@@ -145,7 +152,7 @@ public sealed class VideoService(
             throw new NotFoundException("Video not found.");
         }
 
-        return MapDetail(video);
+        return await MapDetailAsync(video, cancellationToken);
     }
 
     public async Task<VideoDetailDto> UpdateVideoAsync(
@@ -166,7 +173,7 @@ public sealed class VideoService(
         video.UpdateMetadata(request.Title, request.Description, request.Visibility);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return MapDetail(video);
+        return await MapDetailAsync(video, cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -222,16 +229,60 @@ public sealed class VideoService(
         }
     }
 
-    private static VideoSummaryDto MapSummary(Video video) =>
-        new(video.Id, video.Title, video.Visibility, video.Status, video.CreatedAt);
+    private async Task<VideoSummaryDto> MapSummaryAsync(Video video, CancellationToken cancellationToken)
+    {
+        string? thumbnailUrl = null;
+        if (video.Thumbnail is not null)
+        {
+            thumbnailUrl = await objectStorage.CreatePresignedGetAsync(
+                video.Thumbnail.S3Key,
+                TimeSpan.FromHours(6),
+                cancellationToken);
+        }
 
-    private static VideoDetailDto MapDetail(Video video) =>
-        new(
+        return new VideoSummaryDto(
+            video.Id,
+            video.Title,
+            video.Visibility,
+            video.Status,
+            video.CreatedAt,
+            thumbnailUrl);
+    }
+
+    private async Task<VideoDetailDto> MapDetailAsync(Video video, CancellationToken cancellationToken)
+    {
+        string? thumbnailUrl = null;
+        if (video.Thumbnail is not null)
+        {
+            thumbnailUrl = await objectStorage.CreatePresignedGetAsync(
+                video.Thumbnail.S3Key,
+                TimeSpan.FromHours(6),
+                cancellationToken);
+        }
+
+        var renditions = new List<VideoRenditionDto>();
+        foreach (var rendition in video.Renditions.OrderByDescending(r => r.Quality))
+        {
+            var url = await objectStorage.CreatePresignedGetAsync(
+                rendition.S3Key,
+                TimeSpan.FromHours(6),
+                cancellationToken);
+            renditions.Add(new VideoRenditionDto(rendition.Quality.ToString(), url, rendition.Width, rendition.Height));
+        }
+
+        return new VideoDetailDto(
             video.Id,
             video.Title,
             video.Description,
             video.Visibility,
             video.Status,
             video.OriginalS3Key,
-            video.CreatedAt);
+            video.CreatedAt,
+            video.DurationSeconds,
+            video.Width,
+            video.Height,
+            thumbnailUrl,
+            video.FailureReason,
+            renditions);
+    }
 }

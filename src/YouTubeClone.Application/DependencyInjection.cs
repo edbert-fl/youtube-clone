@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using YouTubeClone.Application.Processing;
 using YouTubeClone.Application.Users;
 using YouTubeClone.Application.Videos;
 
@@ -10,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IVideoService, VideoService>();
+        services.AddScoped<ITranscodeJobHandler, TranscodeJobHandler>();
         return services;
     }
 }

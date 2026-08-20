@@ -11,4 +11,6 @@ public interface IVideoRepository
     Task<IReadOnlyList<Video>> ListByChannelAsync(Guid channelId, CancellationToken cancellationToken = default);
 
     Task AddAsync(Video video, CancellationToken cancellationToken = default);
+
+    void ReplaceOutputs(Video video, IReadOnlyList<VideoRendition> renditions, VideoThumbnail thumbnail);
 }

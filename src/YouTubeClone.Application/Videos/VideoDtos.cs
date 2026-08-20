@@ -25,7 +25,8 @@ public sealed record VideoSummaryDto(
     string Title,
     VideoVisibility Visibility,
     VideoStatus Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? ThumbnailUrl = null);
 
 public sealed record VideoDetailDto(
     Guid Id,
@@ -34,4 +35,16 @@ public sealed record VideoDetailDto(
     VideoVisibility Visibility,
     VideoStatus Status,
     string? OriginalS3Key,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int? DurationSeconds = null,
+    int? Width = null,
+    int? Height = null,
+    string? ThumbnailUrl = null,
+    string? FailureReason = null,
+    IReadOnlyList<VideoRenditionDto>? Renditions = null);
+
+public sealed record VideoRenditionDto(
+    string Quality,
+    string Url,
+    int Width,
+    int Height);
