@@ -5,9 +5,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using YouTubeClone.Application.Abstractions;
+using YouTubeClone.Application.Processing;
 using YouTubeClone.Infrastructure.Options;
 using YouTubeClone.Infrastructure.Persistence;
 using YouTubeClone.Infrastructure.Persistence.Repositories;
+using YouTubeClone.Infrastructure.Processing;
 using YouTubeClone.Infrastructure.Queues;
 using YouTubeClone.Infrastructure.Storage;
 
@@ -36,7 +38,8 @@ public static class DependencyInjection
         services.AddSingleton<IAmazonSQS>(sp =>
             SqsClientFactory.Create(sp.GetRequiredService<IOptions<QueueOptions>>().Value));
         services.AddSingleton<IObjectStorage, S3ObjectStorage>();
-        services.AddScoped<IJobQueue, SqsJobQueue>();
+        services.AddSingleton<IJobQueue, SqsJobQueue>();
+        services.AddSingleton<IVideoProcessor, FfmpegVideoProcessor>();
 
         return services;
     }

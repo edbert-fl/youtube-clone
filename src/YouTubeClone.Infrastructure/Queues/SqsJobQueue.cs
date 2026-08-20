@@ -37,6 +37,41 @@ public sealed class SqsJobQueue(
 
         logger.LogInformation("Enqueued transcode job for video {VideoId}", message.VideoId);
     }
+
+    public async Task<ReceivedTranscodeJob?> ReceiveTranscodeAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await sqs.ReceiveMessageAsync(new ReceiveMessageRequest
+        {
+            QueueUrl = _options.TranscodeQueueUrl,
+            MaxNumberOfMessages = 1,
+            WaitTimeSeconds = 10,
+            VisibilityTimeout = 600,
+            MessageSystemAttributeNames = [MessageSystemAttributeName.ApproximateReceiveCount]
+        }, cancellationToken);
+
+        var sqsMessage = response.Messages?.FirstOrDefault();
+        if (sqsMessage is null)
+        {
+            return null;
+        }
+
+        var payload = JsonSerializer.Deserialize<TranscodeJobMessage>(sqsMessage.Body, JsonOptions)
+            ?? throw new InvalidOperationException("Transcode queue message body was empty.");
+
+        var receiveCount = 1;
+        if (sqsMessage.Attributes.TryGetValue("ApproximateReceiveCount", out var countText)
+            && int.TryParse(countText, out var parsed))
+        {
+            receiveCount = parsed;
+        }
+
+        return new ReceivedTranscodeJob(payload, sqsMessage.ReceiptHandle, receiveCount);
+    }
+
+    public async Task DeleteAsync(string receiptHandle, CancellationToken cancellationToken = default)
+    {
+        await sqs.DeleteMessageAsync(_options.TranscodeQueueUrl, receiptHandle, cancellationToken);
+    }
 }
 
 public static class SqsClientFactory

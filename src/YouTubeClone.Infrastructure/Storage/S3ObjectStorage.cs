@@ -52,6 +52,23 @@ public sealed class S3ObjectStorage : IObjectStorage
             new Dictionary<string, string> { ["Content-Type"] = contentType });
     }
 
+    public async Task<string> CreatePresignedGetAsync(
+        string objectKey,
+        TimeSpan expiresIn,
+        CancellationToken cancellationToken = default)
+    {
+        var request = new GetPreSignedUrlRequest
+        {
+            BucketName = _options.BucketName,
+            Key = objectKey,
+            Verb = HttpVerb.GET,
+            Expires = DateTime.UtcNow.Add(expiresIn),
+            Protocol = S3ClientFactory.PresignUsesHttp(_options) ? Protocol.HTTP : Protocol.HTTPS
+        };
+
+        return await _presignS3.GetPreSignedURLAsync(request);
+    }
+
     public async Task<bool> ObjectExistsAsync(string objectKey, CancellationToken cancellationToken = default)
     {
         try
@@ -63,6 +80,31 @@ public sealed class S3ObjectStorage : IObjectStorage
         {
             return false;
         }
+    }
+
+    public async Task DownloadToFileAsync(string objectKey, string destinationPath, CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
+        using var response = await _s3.GetObjectAsync(_options.BucketName, objectKey, cancellationToken);
+        await response.WriteResponseStreamToFileAsync(destinationPath, false, cancellationToken);
+    }
+
+    public async Task UploadFileAsync(
+        string objectKey,
+        string sourcePath,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        var request = new PutObjectRequest
+        {
+            BucketName = _options.BucketName,
+            Key = objectKey,
+            FilePath = sourcePath,
+            ContentType = contentType
+        };
+
+        await _s3.PutObjectAsync(request, cancellationToken);
+        _logger.LogInformation("Uploaded {ObjectKey}", objectKey);
     }
 }
 
