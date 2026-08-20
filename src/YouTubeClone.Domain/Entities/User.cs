@@ -6,6 +6,7 @@ public class User
     public required string CognitoSub { get; set; }
     public required string Username { get; set; }
     public required string DisplayName { get; set; }
+    public string? PasswordHash { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public Channel? Channel { get; set; }
@@ -28,5 +29,15 @@ public class User
             Username = username.Trim().ToLowerInvariant(),
             DisplayName = displayName.Trim()
         };
+    }
+
+    public void SetPasswordHash(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new ArgumentException("Password hash is required.", nameof(passwordHash));
+        }
+
+        PasswordHash = passwordHash;
     }
 }

@@ -11,6 +11,7 @@ using YouTubeClone.Infrastructure.Persistence;
 using YouTubeClone.Infrastructure.Persistence.Repositories;
 using YouTubeClone.Infrastructure.Processing;
 using YouTubeClone.Infrastructure.Queues;
+using YouTubeClone.Infrastructure.Security;
 using YouTubeClone.Infrastructure.Storage;
 
 namespace YouTubeClone.Infrastructure;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.Configure<CognitoOptions>(configuration.GetSection(CognitoOptions.SectionName));
         services.Configure<DevAuthOptions>(configuration.GetSection(DevAuthOptions.SectionName));
 
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IVideoRepository, VideoRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

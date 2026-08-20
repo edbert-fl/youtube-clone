@@ -12,6 +12,11 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
             .Include(u => u.Channel)
             .FirstOrDefaultAsync(u => u.CognitoSub == cognitoSub, cancellationToken);
 
+    public Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default) =>
+        db.Users
+            .Include(u => u.Channel)
+            .FirstOrDefaultAsync(u => u.Username == username, cancellationToken);
+
     public Task<User?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         db.Users
             .Include(u => u.Channel)

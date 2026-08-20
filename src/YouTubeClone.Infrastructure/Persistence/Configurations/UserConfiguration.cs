@@ -13,6 +13,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.CognitoSub).HasMaxLength(128).IsRequired();
         builder.Property(x => x.Username).HasMaxLength(64).IsRequired();
         builder.Property(x => x.DisplayName).HasMaxLength(128).IsRequired();
+        builder.Property(x => x.PasswordHash).HasMaxLength(256);
         builder.HasIndex(x => x.CognitoSub).IsUnique();
         builder.HasIndex(x => x.Username).IsUnique();
         builder.HasOne(x => x.Channel)

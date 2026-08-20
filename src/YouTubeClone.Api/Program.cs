@@ -66,7 +66,7 @@ app.MapGet("/", () => Results.Ok(new
     status = "ok"
 }));
 
-app.MapDevAuthEndpoints();
+app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapVideoEndpoints();
 
