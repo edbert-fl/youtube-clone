@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 using YouTubeClone.Application.Abstractions;
 using YouTubeClone.Application.Videos;
+using YouTubeClone.Domain.Entities;
 using YouTubeClone.Domain.Enums;
 using YouTubeClone.Infrastructure.Persistence;
 using YouTubeClone.IntegrationTests.Fakes;
@@ -322,5 +323,100 @@ public class VideoUploadTests : IAsyncLifetime
 
         var deleteResponse = await otherClient.DeleteAsync($"/api/videos/{created!.VideoId}");
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Delete_ProcessingVideo_HidesFromList()
+    {
+        await _client.GetAsync("/api/me");
+        var created = await CreateVideoAsync("Processing delete");
+        _storage.PutObject(created.OriginalS3Key, [1, 2, 3]);
+
+        var completeResponse = await _client.PostAsync($"/api/videos/{created.VideoId}/complete", null);
+        completeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var video = await db.Videos.SingleAsync(v => v.Id == created.VideoId);
+            video.MarkProcessing();
+            await db.SaveChangesAsync();
+        }
+
+        var deleteResponse = await _client.DeleteAsync($"/api/videos/{created.VideoId}");
+        deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var listResponse = await _client.GetAsync("/api/videos");
+        var videos = await listResponse.Content.ReadFromJsonAsync<List<VideoSummaryDto>>(TestJson.Options);
+        videos.Should().NotContain(v => v.Id == created.VideoId);
+
+        var getResponse = await _client.GetAsync($"/api/videos/{created.VideoId}");
+        getResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesObjectsFromStorage()
+    {
+        await _client.GetAsync("/api/me");
+        var created = await CreateVideoAsync("Storage cleanup");
+        _storage.PutObject(created.OriginalS3Key, [1, 2, 3]);
+
+        var hqKey = $"videos/{created.VideoId}/hq.mp4";
+        var lqKey = $"videos/{created.VideoId}/lq.mp4";
+        var thumbKey = $"videos/{created.VideoId}/thumb.jpg";
+        _storage.PutObject(hqKey, [4, 5]);
+        _storage.PutObject(lqKey, [6]);
+        _storage.PutObject(thumbKey, [7, 8]);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var video = await db.Videos
+                .Include(v => v.Renditions)
+                .Include(v => v.Thumbnail)
+                .SingleAsync(v => v.Id == created.VideoId);
+
+            db.VideoRenditions.AddRange(
+                new VideoRendition
+                {
+                    VideoId = video.Id,
+                    Quality = RenditionQuality.Hq,
+                    S3Key = hqKey,
+                    Width = 1280,
+                    Height = 720,
+                    Bitrate = 5000,
+                    SizeBytes = 2
+                },
+                new VideoRendition
+                {
+                    VideoId = video.Id,
+                    Quality = RenditionQuality.Lq,
+                    S3Key = lqKey,
+                    Width = 854,
+                    Height = 480,
+                    Bitrate = 1000,
+                    SizeBytes = 1
+                });
+
+            db.VideoThumbnails.Add(new VideoThumbnail
+            {
+                VideoId = video.Id,
+                S3Key = thumbKey,
+                Width = 1280,
+                Height = 720
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        _storage.Objects.Should().ContainKey(created.OriginalS3Key);
+
+        var deleteResponse = await _client.DeleteAsync($"/api/videos/{created.VideoId}");
+        deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        _storage.Objects.Should().NotContainKey(created.OriginalS3Key);
+        _storage.Objects.Should().NotContainKey(hqKey);
+        _storage.Objects.Should().NotContainKey(lqKey);
+        _storage.Objects.Should().NotContainKey(thumbKey);
     }
 }

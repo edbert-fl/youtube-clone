@@ -69,6 +69,67 @@ public class TranscodeJobHandlerTests
         video.FailureReason.Should().BeNull();
     }
 
+    [Fact]
+    public async Task DeletedVideo_IsSkipped()
+    {
+        var video = UploadedVideo();
+        video.SoftDelete();
+        var processor = new RecordingProcessor();
+        var handler = CreateHandler(video, new MemoryStorage(), processor);
+
+        await handler.HandleAsync(Job(video, receiveCount: 1));
+
+        processor.Calls.Should().Be(0);
+        video.Status.Should().Be(VideoStatus.Uploaded);
+        video.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task FailedVideo_IsSkipped()
+    {
+        var video = UploadedVideo();
+        video.MarkProcessing();
+        video.MarkFailed("already failed");
+        var processor = new RecordingProcessor();
+        var handler = CreateHandler(video, new MemoryStorage(), processor);
+
+        await handler.HandleAsync(Job(video, receiveCount: 1));
+
+        processor.Calls.Should().Be(0);
+        video.Status.Should().Be(VideoStatus.Failed);
+    }
+
+    [Fact]
+    public async Task MissingOriginalObject_OnFinalRetry_MarksFailed()
+    {
+        var video = UploadedVideo();
+        var handler = CreateHandler(video, new MemoryStorage(), new RecordingProcessor());
+
+        var act = () => handler.HandleAsync(Job(video, receiveCount: TranscodeJobHandler.MaxReceiveCount));
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        video.Status.Should().Be(VideoStatus.Failed);
+    }
+
+    [Fact]
+    public async Task DuplicateDelivery_WhileProcessing_RunsTranscodeAgain()
+    {
+        var video = UploadedVideo();
+        var storage = new MemoryStorage();
+        storage.Objects[video.OriginalS3Key!] = [1, 2, 3];
+        var processor = new RecordingProcessor();
+        var handler = CreateHandler(video, storage, processor);
+
+        await handler.HandleAsync(Job(video, receiveCount: 1));
+        video.Status.Should().Be(VideoStatus.Ready);
+        processor.Calls.Should().Be(1);
+
+        video.Status = VideoStatus.Processing;
+        await handler.HandleAsync(Job(video, receiveCount: 2));
+
+        processor.Calls.Should().Be(2);
+    }
+
     private static TranscodeJobHandler CreateHandler(Video video, MemoryStorage storage, RecordingProcessor processor) =>
         new(new FakeVideos(video), storage, processor, new FakeUnitOfWork());
 
@@ -144,6 +205,12 @@ public class TranscodeJobHandlerTests
             CancellationToken cancellationToken = default)
         {
             Objects[objectKey] = await File.ReadAllBytesAsync(sourcePath, cancellationToken);
+        }
+
+        public Task DeleteObjectAsync(string objectKey, CancellationToken cancellationToken = default)
+        {
+            Objects.Remove(objectKey);
+            return Task.CompletedTask;
         }
     }
 
