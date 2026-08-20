@@ -25,11 +25,25 @@ export type VideoSummary = {
   visibility: VideoVisibility;
   status: VideoStatus;
   createdAt: string;
+  thumbnailUrl?: string | null;
 };
 
 export type VideoDetail = VideoSummary & {
   description?: string | null;
   originalS3Key?: string | null;
+  durationSeconds?: number | null;
+  width?: number | null;
+  height?: number | null;
+  thumbnailUrl?: string | null;
+  failureReason?: string | null;
+  renditions?: VideoRendition[];
+};
+
+export type VideoRendition = {
+  quality: string;
+  url: string;
+  width: number;
+  height: number;
 };
 
 export function getToken(): string | null {
@@ -113,6 +127,10 @@ export function deleteVideo(videoId: string, keepalive = false) {
 
 export function listMyVideos() {
   return apiFetch<VideoSummary[]>("/api/videos");
+}
+
+export function getVideo(videoId: string) {
+  return apiFetch<VideoDetail>(`/api/videos/${videoId}`);
 }
 
 export { API_BASE };

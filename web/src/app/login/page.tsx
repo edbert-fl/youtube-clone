@@ -32,7 +32,7 @@ export default function LoginPage() {
     <main className={styles.main}>
       <SiteNav />
       <h1 className={styles.title}>Dev login</h1>
-      <p className={styles.copy}>Phase 1 uses a local JWT stub — no Cognito yet.</p>
+      <p className={styles.copy}>Local JWT stub — Cognito Hosted UI comes later.</p>
       <form onSubmit={onSubmit} className={styles.form}>
         <label>
           Username

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { completeVideo, createVideo, deleteVideo, getToken } from "@/lib/api";
 import { SiteNav } from "@/components/SiteNav";
 import styles from "../page.module.css";
@@ -12,6 +13,7 @@ export default function UploadPage() {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [watchId, setWatchId] = useState<string | null>(null);
   const sessionRef = useRef({ videoId: null as string | null, putDone: false, completed: false });
   const xhrRef = useRef<XMLHttpRequest | null>(null);
 
@@ -48,6 +50,7 @@ export default function UploadPage() {
     }
 
     setError(null);
+    setWatchId(null);
     setStatus("Creating upload session…");
     setProgress(0);
     sessionRef.current = { videoId: null, putDone: false, completed: false };
@@ -96,8 +99,9 @@ export default function UploadPage() {
       setStatus("Completing upload…");
       await completeVideo(session.videoId);
       sessionRef.current.completed = true;
-      setStatus(`Done — video ${session.videoId} is uploaded.`);
+      setStatus(`Queued for processing — open the watch page to wait until it is ready.`);
       setProgress(100);
+      setWatchId(session.videoId);
     } catch (err) {
       xhrRef.current = null;
       const { videoId, putDone, completed } = sessionRef.current;
@@ -137,6 +141,13 @@ export default function UploadPage() {
       </form>
       {progress > 0 && <p className={styles.meta}>Upload progress: {progress}%</p>}
       {status && <p className={styles.meta}>{status}</p>}
+      {watchId && (
+        <p className={styles.copy}>
+          <Link className={styles.link} href={`/watch/${watchId}`}>Watch this video</Link>
+          {" · "}
+          <Link className={styles.link} href="/my-videos">My videos</Link>
+        </p>
+      )}
       {error && <p className={styles.error}>{error}</p>}
     </main>
   );
