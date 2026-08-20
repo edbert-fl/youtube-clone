@@ -59,7 +59,7 @@ services:
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=youtube_clone;Username=postgres;Password=postgres
       Cors__WebOrigin: http://localhost:3000
       Storage__ServiceUrl: http://minio:9000
-      Storage__PublicUrl: http://localhost:9000
+      Storage__PublicUrl: http://127.0.0.1:9000
       Storage__BucketName: ytc-media-local
       Storage__AccessKey: minioadmin
       Storage__SecretKey: minioadmin
@@ -88,9 +88,20 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Development
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=youtube_clone;Username=postgres;Password=postgres
+      Storage__ServiceUrl: http://minio:9000
+      Storage__PublicUrl: http://127.0.0.1:9000
+      Storage__BucketName: ytc-media-local
+      Storage__AccessKey: minioadmin
+      Storage__SecretKey: minioadmin
+      Queue__ServiceUrl: http://elasticmq:9324
+      Queue__TranscodeQueueUrl: http://elasticmq:9324/queue/transcode-jobs
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_started
+      elasticmq:
+        condition: service_started
       api:
         condition: service_healthy
 

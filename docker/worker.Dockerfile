@@ -11,5 +11,8 @@ RUN dotnet publish src/YouTubeClone.Worker/YouTubeClone.Worker.csproj -c Release
 
 FROM mcr.microsoft.com/dotnet/runtime:8.0 AS final
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "YouTubeClone.Worker.dll"]
