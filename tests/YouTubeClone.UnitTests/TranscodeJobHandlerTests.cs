@@ -155,6 +155,12 @@ public class TranscodeJobHandlerTests
         public Task<IReadOnlyList<Video>> ListByChannelAsync(Guid channelId, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<IReadOnlyList<Video>> ListPublicFeedAsync(string? search, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<IReadOnlyList<Video>> ListPublicByChannelAsync(Guid channelId, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task AddAsync(Video videoToAdd, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
@@ -186,6 +192,9 @@ public class TranscodeJobHandlerTests
 
         public Task<bool> ObjectExistsAsync(string objectKey, CancellationToken cancellationToken = default) =>
             Task.FromResult(Objects.ContainsKey(objectKey));
+
+        public Task<long?> GetObjectSizeBytesAsync(string objectKey, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Objects.TryGetValue(objectKey, out var bytes) ? (long?)bytes.Length : null);
 
         public async Task DownloadToFileAsync(string objectKey, string destinationPath, CancellationToken cancellationToken = default)
         {

@@ -71,6 +71,9 @@ public class AuthServiceTests
         public Task<User?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Users.FirstOrDefault(u => u.Id == userId));
 
+        public Task<Channel?> GetChannelBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Channel?>(null);
+
         public async Task AddAsync(User user, CancellationToken cancellationToken = default)
         {
             Users.Add(user);
