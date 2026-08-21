@@ -4,9 +4,6 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 
 ## Docs
 
-- [Architecture](docs/BOTS_ARCHITECTURE_PLAN.md)
-- [Implementation & test plan](docs/BOTS_IMPLEMENTATION_PLAN.md)
-- [How it works (Phase 1)](docs/BOTS_HOW_IT_WORKS.md)
 - [Testing guide](docs/TESTS.md)
 
 ## Prerequisites
@@ -15,7 +12,7 @@ Side project: .NET API + worker, Next.js web, local Docker stack, AWS later.
 - Node.js 22+
 - Docker Desktop
 
-## Local stack (Phase 0–2)
+## Local stack
 
 From the repo root:
 
@@ -69,6 +66,23 @@ export PATH="$HOME/.dotnet:$PATH"
 dotnet test tests/YouTubeClone.UnitTests
 dotnet test tests/YouTubeClone.IntegrationTests   # needs Docker for Testcontainers
 ```
+
+### Playwright E2E
+
+The Playwright smoke tests live under `web/e2e/` and assume the local app stack is already running:
+
+```bash
+docker compose -f docker/docker-compose.yml up --build
+
+cd web
+npx playwright install chromium
+npm run test:e2e
+```
+
+These cover:
+- create account from the login page
+- upload via the real web UI
+- change visibility and delete from the library card menu
 
 ## Solution layout
 

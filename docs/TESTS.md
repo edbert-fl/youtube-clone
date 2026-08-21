@@ -12,10 +12,11 @@ Related: [Implementation & test plan](./BOTS_IMPLEMENTATION_PLAN.md) (phases, fu
 |---|---|---|---|
 | `tests/YouTubeClone.UnitTests` | Unit | Domain rules in isolation | No |
 | `tests/YouTubeClone.IntegrationTests` | Integration | Real API + real Postgres | Yes (Docker Desktop running) |
+| `web/e2e` | Playwright E2E | Real browser against the local web + API stack | Yes (local Compose stack running) |
 
 **Stack:** xUnit, FluentAssertions (integration), Testcontainers (integration Postgres), `WebApplicationFactory` (in-memory API host).
 
-**Not in CI yet:** integration tests (they need Docker). CI runs unit tests + web lint/typecheck only.
+**Not in CI yet:** integration tests and Playwright E2E (they need Docker / a running local app stack). CI runs unit tests + web lint/typecheck only.
 
 ---
 
@@ -132,7 +133,7 @@ Integration tests need to reference the API entry point. The `partial Program` c
 
 ```
         ┌─────────────┐
-        │  E2E        │  Playwright — Phase 3+ (not added yet)
+        │  E2E        │  Playwright — Phase 3 smoke tests added
         ├─────────────┤
         │ Integration │  Health today; upload/queue in Phase 1–2
         ├─────────────┤
@@ -155,6 +156,40 @@ On push/PR to `main` or `master`:
 3. `npm ci` + `npm run lint` + `npx tsc --noEmit` in `web/`
 
 Integration tests are intentionally local/nightly for now because GitHub-hosted runners need Docker available and Testcontainers adds ~25s+ per run. Add them to CI when the suite is stable and worth the cost.
+
+---
+
+## Playwright E2E
+
+**Location:** `web/e2e/`
+
+**Config:** `web/playwright.config.ts`
+
+**Current smoke coverage**
+
+| Test | What it verifies |
+|---|---|
+| `auth.spec.ts` | Create account from the login page and land in an authenticated shell |
+| `library-menu.spec.ts` | Upload a file via the real UI, then change visibility and delete from the three-dots card menu |
+
+**How to run**
+
+Start the local stack first:
+
+```bash
+docker compose -f docker/docker-compose.yml up --build
+```
+
+Then run Playwright from `web/`:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Notes:
+- The upload smoke test uses Playwright's in-memory file upload support, so no fixture video file is required.
+- The current E2E suite assumes `web` is on `http://localhost:3000` and `api` is on `http://localhost:8080`.
 
 ---
 
