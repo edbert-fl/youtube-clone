@@ -8,6 +8,7 @@ import styles from "../page.module.css";
 export default function UploadPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<"Private" | "Unlisted" | "Public">("Public");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export default function UploadPage() {
       const session = await createVideo({
         title,
         description: description || undefined,
-        visibility: "Private",
+        visibility,
         contentType: file.type || "video/mp4",
         fileName: file.name,
       });
@@ -124,6 +125,17 @@ export default function UploadPage() {
         <label>
           Description
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+        </label>
+        <label>
+          Visibility
+          <select
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value as "Private" | "Unlisted" | "Public")}
+          >
+            <option value="Public">Public</option>
+            <option value="Unlisted">Unlisted</option>
+            <option value="Private">Private</option>
+          </select>
         </label>
         <label>
           Video file

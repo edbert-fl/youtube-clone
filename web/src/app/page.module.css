@@ -80,7 +80,8 @@
 }
 
 .form input,
-.form textarea {
+.form textarea,
+.form select {
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--yt-border);
   border-radius: 8px;
@@ -164,7 +165,31 @@
 .cardItem {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
+}
+
+.cardThumbLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.cardTitleLink {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardTitleLink:hover .cardTitle {
+  color: #fff;
 }
 
 .card {
@@ -173,6 +198,95 @@
   gap: 0.65rem;
   color: inherit;
   text-decoration: none;
+}
+
+.cardMenu {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: -0.15rem;
+}
+
+.cardMenuButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--yt-muted);
+}
+
+.cardMenuButton:hover {
+  background: var(--yt-hover);
+  color: var(--yt-text);
+}
+
+.cardMenuButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cardMenuPanel {
+  position: absolute;
+  top: calc(100% - 0.15rem);
+  right: 0;
+  z-index: 20;
+  min-width: 11rem;
+  padding: 0.35rem 0;
+  border-radius: 12px;
+  background: var(--yt-elevated);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cardMenuHeading {
+  margin: 0;
+  padding: 0.35rem 1rem 0.25rem;
+  color: var(--yt-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cardMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--yt-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardMenuItem:hover:not(:disabled) {
+  background: var(--yt-hover);
+}
+
+.cardMenuItem:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cardMenuItemDanger {
+  color: #ff4e45;
+}
+
+.cardMenuItemDanger:hover:not(:disabled) {
+  background: rgba(255, 78, 69, 0.12);
+}
+
+.cardMenuDivider {
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--yt-border);
 }
 
 .thumbWrap {

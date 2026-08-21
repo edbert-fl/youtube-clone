@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { clearToken, getMe, getToken, logout, type UserProfile } from "@/lib/api";
 import styles from "./shell.module.css";
 
@@ -15,10 +15,16 @@ const baseLinks = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get("q") ?? "");
+  }, [searchParams]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -56,6 +62,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/");
   }
 
+  function handleSearch(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    router.push(trimmed ? `/?q=${encodeURIComponent(trimmed)}` : "/");
+  }
+
   const initial = profile
     ? (profile.displayName.trim()[0] || profile.username[0] || "?").toUpperCase()
     : null;
@@ -77,9 +89,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           YouTube<span>Clone</span>
         </Link>
-        <div className={styles.search}>
-          <input type="search" placeholder="Search" disabled aria-label="Search (coming later)" />
-        </div>
+        <form className={styles.search} onSubmit={handleSearch}>
+          <input
+            type="search"
+            placeholder="Search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            aria-label="Search videos"
+          />
+        </form>
         <Link href="/upload" className={styles.create}>
           + Create
         </Link>

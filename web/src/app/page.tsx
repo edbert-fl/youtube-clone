@@ -1,41 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { VideoSummary, getToken, listMyVideos } from "@/lib/api";
+import { VideoSummary, listFeed } from "@/lib/api";
 import { VideoGrid } from "@/components/VideoGrid";
 import styles from "./page.module.css";
 
-export default function Home() {
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const query = searchParams.get("q") ?? "";
   const [videos, setVideos] = useState<VideoSummary[] | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
-      setSignedIn(false);
-      setVideos([]);
-      return;
-    }
-
-    setSignedIn(true);
-    void listMyVideos()
+    void listFeed(query || undefined)
       .then(setVideos)
       .catch(() => setVideos([]));
-  }, []);
+  }, [query]);
 
   return (
     <main className={styles.page}>
-      {!signedIn && (
+      {query && (
         <p className={styles.copy}>
-          <Link className={styles.link} href="/login">Sign in</Link> to see your videos.
+          Results for <strong>{query}</strong>
         </p>
       )}
-      {signedIn && videos && videos.length === 0 && (
+      {videos && videos.length === 0 && (
         <p className={styles.copy}>
-          No videos yet. <Link className={styles.link} href="/upload">Upload one</Link>.
+          {query ? "No videos match your search." : "No public videos yet."}
+          {" "}
+          <Link className={styles.link} href="/upload">Upload one</Link>.
         </p>
       )}
-      {signedIn && videos && videos.length > 0 && <VideoGrid videos={videos} />}
+      {videos && videos.length > 0 && <VideoGrid videos={videos} showChannel />}
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<main className={styles.page} />}>
+      <HomeContent />
+    </Suspense>
   );
 }

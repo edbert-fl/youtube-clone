@@ -1,24 +1,36 @@
 import Link from "next/link";
-import { VideoSummary } from "@/lib/api";
-import { DeleteButton } from "@/components/DeleteButton";
+import { VideoSummary, VideoVisibility } from "@/lib/api";
+import { VideoCardMenu } from "@/components/VideoCardMenu";
 import styles from "../app/page.module.css";
 
 type VideoGridProps = {
   videos: VideoSummary[];
   onDelete?: (video: VideoSummary) => void;
+  onVisibilityChange?: (video: VideoSummary, visibility: VideoVisibility) => void;
   deletingId?: string | null;
+  updatingId?: string | null;
+  showChannel?: boolean;
 };
 
-export function VideoGrid({ videos, onDelete, deletingId }: VideoGridProps) {
+export function VideoGrid({
+  videos,
+  onDelete,
+  onVisibilityChange,
+  deletingId,
+  updatingId,
+  showChannel,
+}: VideoGridProps) {
   if (videos.length === 0) {
     return null;
   }
+
+  const showOwnerMenu = Boolean(onDelete && onVisibilityChange);
 
   return (
     <ul className={styles.grid}>
       {videos.map((video) => (
         <li key={video.id} className={styles.cardItem}>
-          <Link className={styles.card} href={`/watch/${video.id}`}>
+          <Link className={styles.cardThumbLink} href={`/watch/${video.id}`}>
             <div className={styles.thumbWrap}>
               {video.thumbnailUrl ? (
                 // Presigned MinIO URLs expire; skip next/image.
@@ -29,15 +41,29 @@ export function VideoGrid({ videos, onDelete, deletingId }: VideoGridProps) {
               )}
               <span className={styles.badge}>{video.status}</span>
             </div>
-            <p className={styles.cardTitle}>{video.title}</p>
-            <p className={styles.meta}>{new Date(video.createdAt).toLocaleDateString()}</p>
           </Link>
-          {onDelete && (
-            <DeleteButton
-              label={`Delete “${video.title}”`}
-              disabled={deletingId === video.id}
-              onClick={() => onDelete(video)}
-            />
+          <div className={styles.cardBody}>
+            <Link className={styles.cardTitleLink} href={`/watch/${video.id}`}>
+              <p className={styles.cardTitle}>{video.title}</p>
+            </Link>
+            {showOwnerMenu && (
+              <VideoCardMenu
+                video={video}
+                onDelete={onDelete!}
+                onVisibilityChange={onVisibilityChange!}
+                disabled={deletingId === video.id}
+                updating={updatingId === video.id}
+              />
+            )}
+          </div>
+          {showChannel && video.channelSlug ? (
+            <p className={styles.meta}>
+              <Link className={styles.link} href={`/channel/${video.channelSlug}`}>
+                {video.channelName ?? video.channelSlug}
+              </Link>
+            </p>
+          ) : (
+            <p className={styles.meta}>{new Date(video.createdAt).toLocaleDateString()}</p>
           )}
         </li>
       ))}

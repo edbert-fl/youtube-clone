@@ -26,6 +26,8 @@ export type VideoSummary = {
   status: VideoStatus;
   createdAt: string;
   thumbnailUrl?: string | null;
+  channelName?: string | null;
+  channelSlug?: string | null;
 };
 
 export type VideoDetail = VideoSummary & {
@@ -34,9 +36,17 @@ export type VideoDetail = VideoSummary & {
   durationSeconds?: number | null;
   width?: number | null;
   height?: number | null;
-  thumbnailUrl?: string | null;
   failureReason?: string | null;
   renditions?: VideoRendition[];
+  isOwner?: boolean;
+};
+
+export type ChannelDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  videos: VideoSummary[];
 };
 
 export type VideoRendition = {
@@ -138,12 +148,44 @@ export function deleteVideo(videoId: string, keepalive = false) {
   return apiFetch<void>(`/api/videos/${videoId}`, { method: "DELETE", keepalive });
 }
 
+export function updateVideo(
+  videoId: string,
+  payload: {
+    title: string;
+    description?: string | null;
+    visibility: VideoVisibility;
+  },
+) {
+  return apiFetch<VideoDetail>(`/api/videos/${videoId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function setVideoVisibility(videoId: string, visibility: VideoVisibility) {
+  const detail = await getVideo(videoId);
+  return updateVideo(videoId, {
+    title: detail.title,
+    description: detail.description,
+    visibility,
+  });
+}
+
 export function listMyVideos() {
   return apiFetch<VideoSummary[]>("/api/videos");
 }
 
+export function listFeed(search?: string) {
+  const query = search?.trim() ? `?q=${encodeURIComponent(search.trim())}` : "";
+  return apiFetch<VideoSummary[]>(`/api/feed${query}`);
+}
+
 export function getVideo(videoId: string) {
   return apiFetch<VideoDetail>(`/api/videos/${videoId}`);
+}
+
+export function getChannel(slug: string) {
+  return apiFetch<ChannelDetail>(`/api/channels/${encodeURIComponent(slug)}`);
 }
 
 export { API_BASE };

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { VideoDetail, VideoRendition, deleteVideo, getToken, getVideo } from "@/lib/api";
+import { VideoDetail, VideoRendition, deleteVideo, getVideo } from "@/lib/api";
 import { DeleteButton } from "@/components/DeleteButton";
 import styles from "../../page.module.css";
 
@@ -20,11 +21,6 @@ export default function WatchPage() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
-      setError("Sign in to watch.");
-      return;
-    }
-
     let cancelled = false;
     let timer: number | undefined;
 
@@ -103,6 +99,13 @@ export default function WatchPage() {
             <img src={video.thumbnailUrl} alt="" className={styles.thumb} />
           )}
           <h1 className={styles.watchTitle}>{video.title}</h1>
+          {video.channelSlug && (
+            <p className={styles.meta}>
+              <Link className={styles.link} href={`/channel/${video.channelSlug}`}>
+                {video.channelName ?? video.channelSlug}
+              </Link>
+            </p>
+          )}
           <p className={styles.meta}>
             {video.status}
             {video.status === "Ready" && source ? ` · ${qualityLabel(source)}` : ""}
@@ -126,11 +129,13 @@ export default function WatchPage() {
                   {qualityLabel(rendition)}
                 </button>
               ))}
-            <DeleteButton
-              label={video ? `Delete “${video.title}”` : "Delete video"}
-              disabled={deleting}
-              onClick={() => void handleDelete()}
-            />
+            {video.isOwner && (
+              <DeleteButton
+                label={video ? `Delete “${video.title}”` : "Delete video"}
+                disabled={deleting}
+                onClick={() => void handleDelete()}
+              />
+            )}
           </div>
         </>
       )}

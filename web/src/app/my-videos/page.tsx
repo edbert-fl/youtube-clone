@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { VideoSummary, deleteVideo, getMe, getToken, listMyVideos } from "@/lib/api";
+import { VideoSummary, VideoVisibility, deleteVideo, getMe, getToken, listMyVideos, setVideoVisibility } from "@/lib/api";
 import { VideoGrid } from "@/components/VideoGrid";
 import styles from "../page.module.css";
 
@@ -13,6 +13,7 @@ export default function MyVideosPage() {
   const [username, setUsername] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -71,6 +72,25 @@ export default function MyVideosPage() {
     }
   }
 
+  async function handleVisibilityChange(video: VideoSummary, visibility: VideoVisibility) {
+    if (video.visibility === visibility) {
+      return;
+    }
+
+    setUpdatingId(video.id);
+    try {
+      await setVideoVisibility(video.id, visibility);
+      setVideos((current) =>
+        current.map((item) => (item.id === video.id ? { ...item, visibility } : item)),
+      );
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update visibility");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Library</h1>
@@ -78,7 +98,13 @@ export default function MyVideosPage() {
       {pending && <p className={styles.meta}>Processing… this list refreshes every few seconds.</p>}
       {error && <p className={styles.error}>{error}</p>}
       {!error && videos.length === 0 && <p className={styles.copy}>No videos yet. <Link href="/upload">Upload one</Link>.</p>}
-      <VideoGrid videos={videos} onDelete={handleDelete} deletingId={deletingId} />
+      <VideoGrid
+        videos={videos}
+        onDelete={handleDelete}
+        onVisibilityChange={handleVisibilityChange}
+        deletingId={deletingId}
+        updatingId={updatingId}
+      />
     </main>
   );
 }
