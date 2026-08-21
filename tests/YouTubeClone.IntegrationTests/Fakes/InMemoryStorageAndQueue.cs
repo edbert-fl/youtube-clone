@@ -28,6 +28,9 @@ public sealed class InMemoryObjectStorage : IObjectStorage
     public Task<bool> ObjectExistsAsync(string objectKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(_objects.ContainsKey(objectKey));
 
+    public Task<long?> GetObjectSizeBytesAsync(string objectKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_objects.TryGetValue(objectKey, out var bytes) ? (long?)bytes.Length : null);
+
     public async Task DownloadToFileAsync(string objectKey, string destinationPath, CancellationToken cancellationToken = default)
     {
         if (!_objects.TryGetValue(objectKey, out var bytes))

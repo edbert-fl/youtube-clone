@@ -82,6 +82,19 @@ public sealed class S3ObjectStorage : IObjectStorage
         }
     }
 
+    public async Task<long?> GetObjectSizeBytesAsync(string objectKey, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var metadata = await _s3.GetObjectMetadataAsync(_options.BucketName, objectKey, cancellationToken);
+            return metadata.ContentLength;
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
     public async Task DownloadToFileAsync(string objectKey, string destinationPath, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);

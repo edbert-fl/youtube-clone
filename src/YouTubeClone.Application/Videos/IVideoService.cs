@@ -18,8 +18,17 @@ public interface IVideoService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<VideoSummaryDto>> ListPublicFeedAsync(
+        string? search,
+        CancellationToken cancellationToken = default);
+
     Task<VideoDetailDto> GetVideoAsync(
         Guid userId,
+        Guid videoId,
+        CancellationToken cancellationToken = default);
+
+    Task<VideoDetailDto> GetVideoForViewerAsync(
+        Guid? viewerUserId,
         Guid videoId,
         CancellationToken cancellationToken = default);
 

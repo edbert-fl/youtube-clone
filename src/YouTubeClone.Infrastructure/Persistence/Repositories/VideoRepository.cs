@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using YouTubeClone.Application.Abstractions;
 using YouTubeClone.Domain.Entities;
+using YouTubeClone.Domain.Enums;
 using YouTubeClone.Infrastructure.Persistence;
 
 namespace YouTubeClone.Infrastructure.Persistence.Repositories;
@@ -11,6 +12,7 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
         db.Videos
             .Include(v => v.Renditions)
             .Include(v => v.Thumbnail)
+            .Include(v => v.Channel)
             .FirstOrDefaultAsync(v => v.Id == videoId, cancellationToken);
 
     public Task<Video?> GetByIdForChannelAsync(
@@ -20,6 +22,7 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
         db.Videos
             .Include(v => v.Renditions)
             .Include(v => v.Thumbnail)
+            .Include(v => v.Channel)
             .FirstOrDefaultAsync(
                 v => v.Id == videoId && v.ChannelId == channelId,
                 cancellationToken);
@@ -29,7 +32,43 @@ public sealed class VideoRepository(AppDbContext db) : IVideoRepository
         CancellationToken cancellationToken = default) =>
         await db.Videos
             .Include(v => v.Thumbnail)
+            .Include(v => v.Channel)
             .Where(v => v.ChannelId == channelId)
+            .OrderByDescending(v => v.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Video>> ListPublicFeedAsync(
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        var query = db.Videos
+            .Include(v => v.Thumbnail)
+            .Include(v => v.Channel)
+            .Where(v => !v.IsDeleted
+                && v.Status == VideoStatus.Ready
+                && v.Visibility == VideoVisibility.Public);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = $"%{search.Trim()}%";
+            query = query.Where(v => EF.Functions.ILike(v.Title, term));
+        }
+
+        return await query
+            .OrderByDescending(v => v.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Video>> ListPublicByChannelAsync(
+        Guid channelId,
+        CancellationToken cancellationToken = default) =>
+        await db.Videos
+            .Include(v => v.Thumbnail)
+            .Include(v => v.Channel)
+            .Where(v => !v.IsDeleted
+                && v.ChannelId == channelId
+                && v.Status == VideoStatus.Ready
+                && v.Visibility == VideoVisibility.Public)
             .OrderByDescending(v => v.CreatedAt)
             .ToListAsync(cancellationToken);
 

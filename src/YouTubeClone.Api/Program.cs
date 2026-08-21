@@ -67,6 +67,7 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.MapAuthEndpoints();
+app.MapBrowseEndpoints();
 app.MapUserEndpoints();
 app.MapVideoEndpoints();
 

@@ -22,6 +22,10 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
             .Include(u => u.Channel)
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
+    public Task<Channel?> GetChannelBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
+        db.Channels
+            .FirstOrDefaultAsync(c => c.Slug == slug, cancellationToken);
+
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
         await db.Users.AddAsync(user, cancellationToken);

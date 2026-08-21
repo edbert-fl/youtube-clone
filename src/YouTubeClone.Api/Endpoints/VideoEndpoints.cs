@@ -69,25 +69,6 @@ public static class VideoEndpoints
         .WithName("ListMyVideos")
         .WithOpenApi();
 
-        group.MapGet("/{videoId:guid}", async (
-            Guid videoId,
-            ClaimsPrincipal user,
-            IUserService userService,
-            IVideoService videoService,
-            CancellationToken cancellationToken) =>
-        {
-            var profile = await userService.GetOrCreateProfileAsync(
-                user.GetRequiredCognitoSub(),
-                user.GetRequiredUsername(),
-                user.GetDisplayName(),
-                cancellationToken);
-
-            var response = await videoService.GetVideoAsync(profile.Id, videoId, cancellationToken);
-            return Results.Ok(response);
-        })
-        .WithName("GetVideo")
-        .WithOpenApi();
-
         group.MapPatch("/{videoId:guid}", async (
             Guid videoId,
             UpdateVideoRequest request,

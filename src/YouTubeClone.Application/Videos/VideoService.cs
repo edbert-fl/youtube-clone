@@ -20,6 +20,7 @@ public sealed class VideoService(
     };
 
     private static readonly TimeSpan UploadUrlLifetime = TimeSpan.FromHours(1);
+    private const long MaxUploadBytes = 100L * 1024 * 1024;
 
     public async Task<CreateVideoResponse> CreateUploadSessionAsync(
         Guid userId,
@@ -74,7 +75,7 @@ public sealed class VideoService(
 
         if (video.Status == VideoStatus.Uploaded)
         {
-            return await MapDetailAsync(video, cancellationToken);
+            return await MapDetailAsync(video, isOwner: true, cancellationToken);
         }
 
         if (video.Status != VideoStatus.Uploading)
@@ -93,6 +94,12 @@ public sealed class VideoService(
             throw new ValidationException("Uploaded object was not found in storage.");
         }
 
+        var sizeBytes = await objectStorage.GetObjectSizeBytesAsync(video.OriginalS3Key, cancellationToken);
+        if (sizeBytes is null or > MaxUploadBytes)
+        {
+            throw new ValidationException($"Upload exceeds the maximum size of {MaxUploadBytes / (1024 * 1024)} MB.");
+        }
+
         video.MarkUploaded();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -100,7 +107,7 @@ public sealed class VideoService(
             new TranscodeJobMessage(video.Id, video.OriginalS3Key, DateTimeOffset.UtcNow),
             cancellationToken);
 
-        return await MapDetailAsync(video, cancellationToken);
+        return await MapDetailAsync(video, isOwner: true, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VideoSummaryDto>> ListMyVideosAsync(
@@ -139,21 +146,54 @@ public sealed class VideoService(
         return summaries;
     }
 
+    public async Task<IReadOnlyList<VideoSummaryDto>> ListPublicFeedAsync(
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await videos.ListPublicFeedAsync(search, cancellationToken);
+        var summaries = new List<VideoSummaryDto>(items.Count);
+        foreach (var video in items)
+        {
+            summaries.Add(await MapSummaryAsync(video, cancellationToken));
+        }
+
+        return summaries;
+    }
+
     public async Task<VideoDetailDto> GetVideoAsync(
         Guid userId,
         Guid videoId,
+        CancellationToken cancellationToken = default) =>
+        await GetVideoForViewerAsync(userId, videoId, cancellationToken);
+
+    public async Task<VideoDetailDto> GetVideoForViewerAsync(
+        Guid? viewerUserId,
+        Guid videoId,
         CancellationToken cancellationToken = default)
     {
-        var channelId = await GetChannelIdForUserAsync(userId, cancellationToken);
-        var video = await videos.GetByIdForChannelAsync(videoId, channelId, cancellationToken)
+        var video = await videos.GetByIdAsync(videoId, cancellationToken)
             ?? throw new NotFoundException("Video not found.");
 
-        if (video.IsDeleted)
+        Guid? viewerChannelId = null;
+        if (viewerUserId.HasValue)
+        {
+            try
+            {
+                viewerChannelId = await GetChannelIdForUserAsync(viewerUserId.Value, cancellationToken);
+            }
+            catch (NotFoundException)
+            {
+                viewerChannelId = null;
+            }
+        }
+
+        if (!VideoAccessPolicy.CanView(video, viewerChannelId))
         {
             throw new NotFoundException("Video not found.");
         }
 
-        return await MapDetailAsync(video, cancellationToken);
+        var isOwner = viewerChannelId.HasValue && video.ChannelId == viewerChannelId.Value;
+        return await MapDetailAsync(video, isOwner, cancellationToken);
     }
 
     public async Task<VideoDetailDto> UpdateVideoAsync(
@@ -174,7 +214,7 @@ public sealed class VideoService(
         video.UpdateMetadata(request.Title, request.Description, request.Visibility);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return await MapDetailAsync(video, cancellationToken);
+        return await MapDetailAsync(video, isOwner: true, cancellationToken);
     }
 
     public async Task DeleteAsync(
@@ -272,10 +312,15 @@ public sealed class VideoService(
             video.Visibility,
             video.Status,
             video.CreatedAt,
-            thumbnailUrl);
+            thumbnailUrl,
+            video.Channel?.Name,
+            video.Channel?.Slug);
     }
 
-    private async Task<VideoDetailDto> MapDetailAsync(Video video, CancellationToken cancellationToken)
+    private async Task<VideoDetailDto> MapDetailAsync(
+        Video video,
+        bool isOwner,
+        CancellationToken cancellationToken)
     {
         string? thumbnailUrl = null;
         if (video.Thumbnail is not null)
@@ -287,13 +332,16 @@ public sealed class VideoService(
         }
 
         var renditions = new List<VideoRenditionDto>();
-        foreach (var rendition in video.Renditions.OrderByDescending(r => r.Quality))
+        if (isOwner || video.Status == VideoStatus.Ready)
         {
-            var url = await objectStorage.CreatePresignedGetAsync(
-                rendition.S3Key,
-                TimeSpan.FromHours(6),
-                cancellationToken);
-            renditions.Add(new VideoRenditionDto(rendition.Quality.ToString(), url, rendition.Width, rendition.Height));
+            foreach (var rendition in video.Renditions.OrderByDescending(r => r.Quality))
+            {
+                var url = await objectStorage.CreatePresignedGetAsync(
+                    rendition.S3Key,
+                    TimeSpan.FromHours(6),
+                    cancellationToken);
+                renditions.Add(new VideoRenditionDto(rendition.Quality.ToString(), url, rendition.Width, rendition.Height));
+            }
         }
 
         return new VideoDetailDto(
@@ -302,13 +350,16 @@ public sealed class VideoService(
             video.Description,
             video.Visibility,
             video.Status,
-            video.OriginalS3Key,
+            isOwner ? video.OriginalS3Key : null,
             video.CreatedAt,
             video.DurationSeconds,
             video.Width,
             video.Height,
             thumbnailUrl,
             video.FailureReason,
-            renditions);
+            renditions,
+            video.Channel?.Name,
+            video.Channel?.Slug,
+            isOwner);
     }
 }

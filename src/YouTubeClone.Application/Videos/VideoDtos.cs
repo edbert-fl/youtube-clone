@@ -26,7 +26,9 @@ public sealed record VideoSummaryDto(
     VideoVisibility Visibility,
     VideoStatus Status,
     DateTimeOffset CreatedAt,
-    string? ThumbnailUrl = null);
+    string? ThumbnailUrl = null,
+    string? ChannelName = null,
+    string? ChannelSlug = null);
 
 public sealed record VideoDetailDto(
     Guid Id,
@@ -41,7 +43,10 @@ public sealed record VideoDetailDto(
     int? Height = null,
     string? ThumbnailUrl = null,
     string? FailureReason = null,
-    IReadOnlyList<VideoRenditionDto>? Renditions = null);
+    IReadOnlyList<VideoRenditionDto>? Renditions = null,
+    string? ChannelName = null,
+    string? ChannelSlug = null,
+    bool IsOwner = false);
 
 public sealed record VideoRenditionDto(
     string Quality,

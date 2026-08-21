@@ -10,6 +10,8 @@ public interface IUserRepository
 
     Task<User?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    Task<Channel?> GetChannelBySlugAsync(string slug, CancellationToken cancellationToken = default);
+
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 
     Task AddChannelAsync(Channel channel, CancellationToken cancellationToken = default);

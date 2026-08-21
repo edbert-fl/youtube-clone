@@ -15,6 +15,8 @@ public interface IObjectStorage
 
     Task<bool> ObjectExistsAsync(string objectKey, CancellationToken cancellationToken = default);
 
+    Task<long?> GetObjectSizeBytesAsync(string objectKey, CancellationToken cancellationToken = default);
+
     Task DownloadToFileAsync(string objectKey, string destinationPath, CancellationToken cancellationToken = default);
 
     Task UploadFileAsync(
